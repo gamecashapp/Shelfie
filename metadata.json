@@ -1,0 +1,6 @@
+{
+  "name": "Shelfie",
+  "description": "A sleek, modern, single-page web app for tracking reading progress and managing a personal library with Google Drive sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

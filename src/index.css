@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-bg: var(--bg);
+  --color-brand-surface: var(--surface);
+  --color-brand-text: var(--text-primary);
+  --color-brand-accent: var(--accent);
+  --color-brand-muted: var(--muted);
+}
+
+@layer base {
+  :root {
+    --bg: #FDFBF7;
+    --surface: #FFFFFF;
+    --text-primary: #1A1A1A;
+    --accent: #2D5A46;
+    --muted: #E6DFD3;
+  }
+
+  .dark {
+    --bg: #121416;
+    --surface: #1A1D20;
+    --text-primary: #E2E8F0;
+    --accent: #529E7A;
+    --muted: #334155;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text-primary);
+    transition: background-color 0.3s ease, color 0.3s ease;
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+}

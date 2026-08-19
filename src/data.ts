@@ -1,0 +1,107 @@
+import { Book } from './types';
+import { v4 as uuidv4 } from 'uuid';
+
+export const MOCK_BOOKS: Book[] = [
+  {
+    id: uuidv4(),
+    title: 'The Midnight Library',
+    author: 'Matt Haig',
+    coverUrl: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?q=80&w=300&auto=format&fit=crop',
+    status: 'Reading Now',
+    progress: { current: 120, total: 288, unit: 'pages' },
+    ratings: { star: 0, spice: 0 },
+    meta: {
+      genre: 'Fiction',
+      subGenre: 'Contemporary',
+      format: 'Physical',
+      priority: 'Must-read',
+      source: 'Owned - Purchased',
+    },
+    dates: { 
+      start: new Date().toISOString().split('T')[0],
+      returnDate: new Date(new Date().getFullYear(), new Date().getMonth(), 15).toISOString().split('T')[0]
+    },
+    economics: { cost: 14.99 },
+    notes: 'Really enjoying the premise so far.',
+  },
+  {
+    id: uuidv4(),
+    title: 'Dune',
+    author: 'Frank Herbert',
+    coverUrl: 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?q=80&w=300&auto=format&fit=crop',
+    status: 'Completed',
+    progress: { current: 412, total: 412, unit: 'pages' },
+    ratings: { star: 5, spice: 1 },
+    meta: {
+      genre: 'Sci-Fi',
+      subGenre: 'Space Opera',
+      format: 'Physical',
+      priority: 'Must-read',
+      source: 'Owned - Purchased',
+      series: { name: 'Dune Chronicles', index: 1, total: 6 },
+    },
+    dates: { start: '2023-10-01', finish: '2023-11-15' },
+    economics: { cost: 19.99 },
+    notes: 'A masterpiece of world-building.',
+  },
+  {
+    id: uuidv4(),
+    title: 'Project Hail Mary',
+    author: 'Andy Weir',
+    coverUrl: 'https://images.unsplash.com/photo-1614728263952-84ea256f9679?q=80&w=300&auto=format&fit=crop',
+    status: 'To Be Read',
+    progress: { current: 0, total: 496, unit: 'pages' },
+    ratings: { star: 0, spice: 0 },
+    meta: {
+      genre: 'Sci-Fi',
+      subGenre: 'Hard Sci-Fi',
+      format: 'Digital',
+      priority: 'Must-read',
+      source: 'Borrowed - Library',
+    },
+    dates: {},
+    economics: { cost: 0 },
+    notes: '',
+  },
+  {
+    id: uuidv4(),
+    title: 'Atomic Habits',
+    author: 'James Clear',
+    coverUrl: 'https://images.unsplash.com/photo-1589829085413-56de8ae18c73?q=80&w=300&auto=format&fit=crop',
+    status: 'Completed',
+    progress: { current: 320, total: 320, unit: 'pages' },
+    ratings: { star: 4.5, spice: 0 },
+    meta: {
+      genre: 'Non-Fiction',
+      subGenre: 'Self-Help',
+      format: 'Audio',
+      priority: 'Interested',
+      source: 'Owned - Purchased',
+    },
+    dates: { start: '2024-01-01', finish: '2024-01-10' },
+    economics: { cost: 24.99 },
+    notes: '1% better every day.',
+  },
+  {
+    id: uuidv4(),
+    title: 'The Winds of Winter',
+    author: 'George R. R. Martin',
+    coverUrl: 'https://images.unsplash.com/photo-1605806616949-1e87b487cb2a?q=80&w=300&auto=format&fit=crop',
+    status: 'Wishlist',
+    progress: { current: 0, total: 1000, unit: 'pages' },
+    ratings: { star: 0, spice: 0 },
+    meta: {
+      genre: 'Fantasy',
+      subGenre: 'High Fantasy',
+      format: 'Physical',
+      priority: 'Must-read',
+      source: 'Owned - Purchased',
+      series: { name: 'A Song of Ice and Fire', index: 6, total: 7 },
+    },
+    dates: { 
+      publishDate: new Date(new Date().getFullYear(), new Date().getMonth(), 22).toISOString().split('T')[0] 
+    },
+    economics: { cost: 35.00, buyUrl: 'https://amazon.com' },
+    notes: 'Still waiting...',
+  }
+];
