@@ -2,14 +2,15 @@ import { useStore } from '../StoreContext';
 import { Book } from '../types';
 import { Doughnut, Bar } from 'react-chartjs-2';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement } from 'chart.js';
-import { Plus, BookOpen, Clock, Trophy, Quote } from 'lucide-react';
+import { Plus, BookOpen, Clock, Trophy, Quote, Cloud, X } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { INSPIRATIONAL_QUOTES } from '../lib/quotes';
+import { googleSignIn } from '../lib/auth';
 
 ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement);
 
 export default function Dashboard({ onBookClick }: { onBookClick: (id: string) => void }) {
-  const { state, updateBook } = useStore();
+  const { state, updateBook, setDriveSynced, triggerSync } = useStore();
   const currentlyReading = state.books.filter(b => b.status === 'Reading Now');
   const tbrBooks = state.books.filter(b => b.status === 'To Be Read');
   
@@ -18,6 +19,7 @@ export default function Dashboard({ onBookClick }: { onBookClick: (id: string) =
   const totalCost = state.books.reduce((acc, b) => acc + (b.economics?.cost || 0), 0);
   
   const [randomTbr, setRandomTbr] = useState<Book | null>(null);
+  const [dismissBanner, setDismissBanner] = useState(false);
 
   // Quote of the day - use day of year so it stays constant for 24h
   const dailyQuote = useMemo(() => {
@@ -44,6 +46,21 @@ export default function Dashboard({ onBookClick }: { onBookClick: (id: string) =
     if (tbrBooks.length === 0) return;
     const randomIndex = Math.floor(Math.random() * tbrBooks.length);
     setRandomTbr(tbrBooks[randomIndex]);
+  };
+
+  const handleConnectDrive = async () => {
+    try {
+      const result = await googleSignIn();
+      if (result?.accessToken) {
+        setDriveSynced(true);
+        triggerSync();
+      }
+    } catch (e: any) {
+      if (e?.code !== 'auth/popup-closed-by-user') {
+        console.error(e);
+        alert('Authentication failed.');
+      }
+    }
   };
 
   const statusData = {
@@ -77,6 +94,35 @@ export default function Dashboard({ onBookClick }: { onBookClick: (id: string) =
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       
+      {/* Welcome Banner */}
+      {!state.driveSynced && !dismissBanner && (
+        <section className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-2xl p-6 relative">
+          <button 
+            onClick={() => setDismissBanner(true)}
+            className="absolute top-4 right-4 text-blue-500 hover:bg-blue-100 dark:hover:bg-blue-800 p-1 rounded-full transition-colors"
+          >
+            <X size={20} />
+          </button>
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="flex-1">
+              <h2 className="text-xl font-bold text-blue-900 dark:text-blue-100 mb-2">Welcome to Shelfie!</h2>
+              <p className="text-blue-800 dark:text-blue-200 mb-1">
+                Your data is currently saving locally to this device.
+              </p>
+              <p className="text-blue-700 dark:text-blue-300 text-sm">
+                Connect Google Drive to enable cross-device sync and protect your data from accidental browser clears.
+              </p>
+            </div>
+            <button 
+              onClick={handleConnectDrive}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 whitespace-nowrap transition-colors shadow-sm"
+            >
+              <Cloud size={18} /> Connect Google Drive
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* Currently Reading Hero */}
       <section>
         <h2 className="text-xl font-bold mb-4 flex items-center gap-2">

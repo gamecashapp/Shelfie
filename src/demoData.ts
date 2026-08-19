@@ -558,7 +558,7 @@ export const DEMO_DATA: AppState = {
       "updatedAt": "2026-03-12T14:00:00Z"
     }
   ],
-  "theme": "dark",
+  "theme": "light",
   "driveSynced": false,
   "habitStreak": 18,
   "longestStreak": 18,
