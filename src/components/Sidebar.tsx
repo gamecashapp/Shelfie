@@ -12,6 +12,7 @@ export default function Sidebar({ currentView, setView, onAddBook }: { currentVi
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [popupBlocked, setPopupBlocked] = useState(false);
 
   useEffect(() => {
     getAccessToken().then(token => setIsAuthenticated(!!token));
@@ -105,18 +106,20 @@ export default function Sidebar({ currentView, setView, onAddBook }: { currentVi
 
   const handleSyncClick = async () => {
     try {
+      setPopupBlocked(false);
       if (!isAuthenticated) {
         const result = await googleSignIn();
         if (result?.accessToken) {
           setIsAuthenticated(true);
           setDriveSynced(true);
+          triggerSync();
         }
       } else {
         triggerSync();
       }
     } catch (e: any) {
-      if (e?.code === 'auth/popup-closed-by-user') {
-        console.log('Sign-in was cancelled.');
+      if (e.message === 'POPUP_BLOCKED') {
+        setPopupBlocked(true);
       } else {
         console.error(e);
         alert('Authentication failed.');
@@ -271,6 +274,12 @@ export default function Sidebar({ currentView, setView, onAddBook }: { currentVi
           >
             {syncUI.icon} {syncUI.text}
           </button>
+          
+          {popupBlocked && (
+            <div className="px-3 py-2 text-xs text-red-600 bg-red-50 dark:bg-red-950/30 rounded-lg">
+              Popup blocked by preview window. Please use the 'Open in New Tab' icon at the top right of the screen to connect your Drive safely.
+            </div>
+          )}
           
           <button 
             onClick={toggleTheme}

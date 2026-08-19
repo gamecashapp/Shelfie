@@ -20,6 +20,7 @@ export default function Dashboard({ onBookClick }: { onBookClick: (id: string) =
   
   const [randomTbr, setRandomTbr] = useState<Book | null>(null);
   const [dismissBanner, setDismissBanner] = useState(false);
+  const [popupBlocked, setPopupBlocked] = useState(false);
 
   // Quote of the day - use day of year so it stays constant for 24h
   const dailyQuote = useMemo(() => {
@@ -50,13 +51,16 @@ export default function Dashboard({ onBookClick }: { onBookClick: (id: string) =
 
   const handleConnectDrive = async () => {
     try {
+      setPopupBlocked(false);
       const result = await googleSignIn();
       if (result?.accessToken) {
         setDriveSynced(true);
         triggerSync();
       }
     } catch (e: any) {
-      if (e?.code !== 'auth/popup-closed-by-user') {
+      if (e.message === 'POPUP_BLOCKED') {
+        setPopupBlocked(true);
+      } else {
         console.error(e);
         alert('Authentication failed.');
       }
@@ -120,6 +124,11 @@ export default function Dashboard({ onBookClick }: { onBookClick: (id: string) =
               <Cloud size={18} /> Connect Google Drive
             </button>
           </div>
+          {popupBlocked && (
+            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-2xl p-4 text-red-800 dark:text-red-200 text-sm mt-4">
+              Popup blocked by preview window. Please use the 'Open in New Tab' icon at the top right of the screen to connect your Drive safely.
+            </div>
+          )}
         </section>
       )}
 

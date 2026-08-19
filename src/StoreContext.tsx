@@ -11,11 +11,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [authInitialized, setAuthInitialized] = useState(false);
 
   useEffect(() => {
-    const unsubscribe = initAuth(
-      () => setAuthInitialized(true),
-      () => setAuthInitialized(true)
-    );
-    return () => unsubscribe();
+    const unsubscribe = initAuth(() => setAuthInitialized(true));
+    return () => { if (unsubscribe) unsubscribe(); };
   }, []);
 
   if (!authInitialized) return null; // Or a loading spinner

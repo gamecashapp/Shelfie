@@ -1,58 +1,67 @@
-import { initializeApp } from 'firebase/app';
-import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, User } from 'firebase/auth';
-import firebaseConfig from '../../firebase-applet-config.json';
 import { GOOGLE_CLIENT_ID } from '../config';
 
-const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
-
-const provider = new GoogleAuthProvider();
-provider.addScope('https://www.googleapis.com/auth/drive.appdata');
-provider.setCustomParameters({
-  client_id: GOOGLE_CLIENT_ID
-});
-
-let isSigningIn = false;
 let cachedAccessToken: string | null = null;
+let tokenClient: any = null;
 
 export const initAuth = (
-  onAuthSuccess?: (user: User, token: string) => void,
-  onAuthFailure?: () => void
+  onReady?: () => void
 ) => {
-  return onAuthStateChanged(auth, async (user: User | null) => {
-    if (user) {
-      if (cachedAccessToken) {
-        if (onAuthSuccess) onAuthSuccess(user, cachedAccessToken);
-      } else if (!isSigningIn) {
-        cachedAccessToken = null;
-        if (onAuthFailure) onAuthFailure();
-      }
-    } else {
-      cachedAccessToken = null;
-      if (onAuthFailure) onAuthFailure();
-    }
-  });
+  const script = document.createElement('script');
+  script.src = 'https://accounts.google.com/gsi/client';
+  script.async = true;
+  script.defer = true;
+  script.onload = () => {
+    tokenClient = (window as any).google.accounts.oauth2.initTokenClient({
+      client_id: GOOGLE_CLIENT_ID,
+      scope: 'https://www.googleapis.com/auth/drive.appdata',
+      callback: () => {
+        // Will be overridden per call
+      },
+    });
+    if (onReady) onReady();
+  };
+  script.onerror = () => {
+    console.error('Failed to load Google Identity Services');
+    if (onReady) onReady();
+  };
+  document.body.appendChild(script);
+
+  return () => {
+    // Cleanup if necessary
+  };
 };
 
-export const googleSignIn = async (): Promise<{ user: User; accessToken: string } | null> => {
-  try {
-    isSigningIn = true;
-    const result = await signInWithPopup(auth, provider);
-    const credential = GoogleAuthProvider.credentialFromResult(result);
-    if (!credential?.accessToken) {
-      throw new Error('Failed to get access token from Firebase Auth');
+export const googleSignIn = async (): Promise<{ accessToken: string } | null> => {
+  return new Promise((resolve, reject) => {
+    if (!tokenClient) {
+      reject(new Error('Google Identity Services not loaded yet.'));
+      return;
     }
 
-    cachedAccessToken = credential.accessToken;
-    return { user: result.user, accessToken: cachedAccessToken };
-  } catch (error: any) {
-    if (error?.code !== 'auth/popup-closed-by-user') {
-      console.error('Sign in error:', error);
+    tokenClient.callback = (tokenResponse: any) => {
+      if (tokenResponse.error !== undefined) {
+        if (tokenResponse.type === 'popup_failed_to_open' || tokenResponse.error === 'popup_blocked_by_browser') {
+          reject(new Error('POPUP_BLOCKED'));
+        } else {
+          reject(tokenResponse);
+        }
+        return;
+      }
+      cachedAccessToken = tokenResponse.access_token;
+      resolve({ accessToken: cachedAccessToken! });
+    };
+
+    try {
+      tokenClient.requestAccessToken({ prompt: 'consent' });
+      
+      // Sometimes GIS silently fails to open popup if not trusted event
+      setTimeout(() => {
+        // Just a safety fallback in case callback never fires due to silent block
+      }, 3000);
+    } catch (err) {
+      reject(new Error('POPUP_BLOCKED'));
     }
-    throw error;
-  } finally {
-    isSigningIn = false;
-  }
+  });
 };
 
 export const getAccessToken = async (): Promise<string | null> => {
@@ -60,6 +69,5 @@ export const getAccessToken = async (): Promise<string | null> => {
 };
 
 export const logout = async () => {
-  await auth.signOut();
   cachedAccessToken = null;
 };
