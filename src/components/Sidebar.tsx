@@ -2,26 +2,34 @@ import { Library, LayoutDashboard, Calendar as CalendarIcon, Heart, Moon, Sun, C
 import { ViewState } from '../types';
 import { useStore } from '../StoreContext';
 import { useState, useEffect, useRef } from 'react';
-import { googleSignIn, getAccessToken } from '../lib/auth';
+import { googleSignIn, getAccessToken, hasActiveSession } from '../lib/auth';
 import localforage from 'localforage';
 import { DEMO_DATA } from '../demoData';
 
 export default function Sidebar({ currentView, setView, onAddBook }: { currentView: ViewState, setView: (v: ViewState) => void, onAddBook: () => void }) {
   const { state, setTheme, replaceState, triggerSync, setDriveSynced } = useStore();
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(hasActiveSession());
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [popupBlocked, setPopupBlocked] = useState(false);
 
   useEffect(() => {
-    getAccessToken().then(token => {
-      const isAuth = !!token;
-      setIsAuthenticated(isAuth);
-      if (isAuth && state.driveSynced && state.syncStatus !== 'synced') {
-        triggerSync();
-      }
-    });
+    if (hasActiveSession()) {
+      getAccessToken().then(token => {
+        if (token) {
+          setIsAuthenticated(true);
+          setSessionExpired(false);
+          if (state.driveSynced && state.syncStatus !== 'synced') {
+            triggerSync();
+          }
+        } else {
+          setIsAuthenticated(false);
+          setSessionExpired(true);
+        }
+      });
+    }
 
     const handleBeforeInstallPrompt = (e: any) => {
       e.preventDefault();
@@ -134,6 +142,7 @@ export default function Sidebar({ currentView, setView, onAddBook }: { currentVi
   };
 
   const getSyncStatusUI = () => {
+    if (sessionExpired) return { icon: <AlertCircle size={18} />, text: 'Session Expired', color: 'text-red-500' };
     if (!isAuthenticated) return { icon: <CloudOff size={18} className="text-gray-400" />, text: 'Connect Drive', color: 'text-gray-500' };
     if (state.syncStatus === 'offline') return { icon: <WifiOff size={18} />, text: 'Offline Mode', color: 'text-gray-400' };
     if (state.syncStatus === 'syncing') return { icon: <RefreshCw size={18} className="animate-spin" />, text: 'Syncing...', color: 'text-blue-500' };
@@ -284,6 +293,12 @@ export default function Sidebar({ currentView, setView, onAddBook }: { currentVi
           {popupBlocked && (
             <div className="px-3 py-2 text-xs text-red-600 bg-red-50 dark:bg-red-950/30 rounded-lg">
               Popup blocked by preview window. Please use the 'Open in New Tab' icon at the top right of the screen to connect your Drive safely.
+            </div>
+          )}
+
+          {sessionExpired && (
+            <div className="px-3 py-2 text-xs text-red-600 bg-red-50 dark:bg-red-950/30 rounded-lg">
+              Session expired. Please click to reconnect Google Drive safely.
             </div>
           )}
           

@@ -1,7 +1,12 @@
 import { GOOGLE_CLIENT_ID } from '../config';
 
-let cachedAccessToken: string | null = sessionStorage.getItem('shelfie_access_token');
+let cachedAccessToken: string | null = null;
 let tokenClient: any = null;
+let silentRenewPromise: Promise<string | null> | null = null;
+
+export const hasActiveSession = (): boolean => {
+  return !!localStorage.getItem('shelfie_active_session');
+};
 
 export const initAuth = (
   onReady?: () => void
@@ -13,7 +18,7 @@ export const initAuth = (
   script.onload = () => {
     tokenClient = (window as any).google.accounts.oauth2.initTokenClient({
       client_id: GOOGLE_CLIENT_ID,
-      scope: 'https://www.googleapis.com/auth/drive.appdata profile',
+      scope: 'https://www.googleapis.com/auth/drive.appdata profile email',
       callback: () => {
         // Will be overridden per call
       },
@@ -37,8 +42,11 @@ export const googleSignIn = async (): Promise<{ accessToken: string } | null> =>
       reject(new Error('Google Identity Services not loaded yet.'));
       return;
     }
+    
+    const originalCallback = tokenClient.callback;
 
-    tokenClient.callback = (tokenResponse: any) => {
+    tokenClient.callback = async (tokenResponse: any) => {
+      tokenClient.callback = originalCallback;
       if (tokenResponse.error !== undefined) {
         if (tokenResponse.type === 'popup_failed_to_open' || tokenResponse.error === 'popup_blocked_by_browser') {
           reject(new Error('POPUP_BLOCKED'));
@@ -49,16 +57,27 @@ export const googleSignIn = async (): Promise<{ accessToken: string } | null> =>
       }
       
       cachedAccessToken = tokenResponse.access_token;
-      sessionStorage.setItem('shelfie_access_token', cachedAccessToken!);
       
-      const expiresIn = tokenResponse.expires_in || 3599;
-      const expiry = new Date().getTime() + expiresIn * 1000;
-      
-      localStorage.setItem('shelfie_auth_state', JSON.stringify({
-        isAuthenticated: true,
-        expiry: expiry,
-        name: 'Google User' // Using generic name as we are using token client
-      }));
+      try {
+        const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${cachedAccessToken}` }
+        });
+        if (res.ok) {
+          const userInfo = await res.json();
+          localStorage.setItem('shelfie_active_session', JSON.stringify({
+            isAuthenticated: true,
+            userEmail: userInfo.email
+          }));
+        } else {
+          throw new Error('Failed to fetch userinfo');
+        }
+      } catch (e) {
+        // fallback
+        localStorage.setItem('shelfie_active_session', JSON.stringify({
+          isAuthenticated: true,
+          userEmail: ''
+        }));
+      }
 
       resolve({ accessToken: cachedAccessToken! });
     };
@@ -76,32 +95,68 @@ export const googleSignIn = async (): Promise<{ accessToken: string } | null> =>
   });
 };
 
-export const getAccessToken = async (): Promise<string | null> => {
-  const authStateStr = localStorage.getItem('shelfie_auth_state');
-  if (authStateStr) {
-    try {
-      const authState = JSON.parse(authStateStr);
-      if (authState.expiry && new Date().getTime() < authState.expiry) {
-        if (!cachedAccessToken) {
-          cachedAccessToken = sessionStorage.getItem('shelfie_access_token');
-        }
-        if (cachedAccessToken) {
-          return cachedAccessToken;
-        }
-      } else {
-         localStorage.removeItem('shelfie_auth_state');
-         sessionStorage.removeItem('shelfie_access_token');
-         cachedAccessToken = null;
-      }
-    } catch (e) {
-       // invalid json
+export const silentTokenRenew = async (): Promise<string | null> => {
+  if (silentRenewPromise) return silentRenewPromise;
+  
+  silentRenewPromise = new Promise((resolve) => {
+    const sessionStr = localStorage.getItem('shelfie_active_session');
+    if (!sessionStr || !tokenClient) {
+      resolve(null);
+      return;
     }
+    
+    let sessionData;
+    try {
+      sessionData = JSON.parse(sessionStr);
+    } catch(e) {
+      resolve(null);
+      return;
+    }
+
+    const originalCallback = tokenClient.callback;
+    
+    tokenClient.callback = (tokenResponse: any) => {
+      tokenClient.callback = originalCallback;
+      if (tokenResponse.error) {
+        console.error('Silent renew failed:', tokenResponse.error);
+        localStorage.removeItem('shelfie_active_session');
+        cachedAccessToken = null;
+        resolve(null);
+        return;
+      }
+      cachedAccessToken = tokenResponse.access_token;
+      resolve(cachedAccessToken);
+    };
+
+    try {
+      tokenClient.requestAccessToken({ 
+        prompt: '', 
+        login_hint: sessionData.userEmail || ''
+      });
+    } catch (e) {
+      localStorage.removeItem('shelfie_active_session');
+      resolve(null);
+    }
+  });
+  
+  const result = await silentRenewPromise;
+  silentRenewPromise = null;
+  return result;
+};
+
+export const getAccessToken = async (): Promise<string | null> => {
+  if (cachedAccessToken) return cachedAccessToken;
+  
+  if (hasActiveSession()) {
+    return await silentTokenRenew();
   }
-  return cachedAccessToken;
+  return null;
 };
 
 export const logout = async () => {
   cachedAccessToken = null;
+  localStorage.removeItem('shelfie_active_session');
+  // Clean up legacy keys just in case
   localStorage.removeItem('shelfie_auth_state');
   sessionStorage.removeItem('shelfie_access_token');
 };
