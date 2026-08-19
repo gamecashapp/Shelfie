@@ -15,7 +15,13 @@ export default function Sidebar({ currentView, setView, onAddBook }: { currentVi
   const [popupBlocked, setPopupBlocked] = useState(false);
 
   useEffect(() => {
-    getAccessToken().then(token => setIsAuthenticated(!!token));
+    getAccessToken().then(token => {
+      const isAuth = !!token;
+      setIsAuthenticated(isAuth);
+      if (isAuth && state.driveSynced && state.syncStatus !== 'synced') {
+        triggerSync();
+      }
+    });
 
     const handleBeforeInstallPrompt = (e: any) => {
       e.preventDefault();
@@ -27,7 +33,7 @@ export default function Sidebar({ currentView, setView, onAddBook }: { currentVi
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     };
-  }, []);
+  }, [state.driveSynced, state.syncStatus, triggerSync]);
 
   const handleInstallClick = async () => {
     if (!deferredPrompt) return;

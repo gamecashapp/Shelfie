@@ -1,6 +1,6 @@
 import { GOOGLE_CLIENT_ID } from '../config';
 
-let cachedAccessToken: string | null = null;
+let cachedAccessToken: string | null = sessionStorage.getItem('shelfie_access_token');
 let tokenClient: any = null;
 
 export const initAuth = (
@@ -13,7 +13,7 @@ export const initAuth = (
   script.onload = () => {
     tokenClient = (window as any).google.accounts.oauth2.initTokenClient({
       client_id: GOOGLE_CLIENT_ID,
-      scope: 'https://www.googleapis.com/auth/drive.appdata',
+      scope: 'https://www.googleapis.com/auth/drive.appdata profile',
       callback: () => {
         // Will be overridden per call
       },
@@ -47,7 +47,19 @@ export const googleSignIn = async (): Promise<{ accessToken: string } | null> =>
         }
         return;
       }
+      
       cachedAccessToken = tokenResponse.access_token;
+      sessionStorage.setItem('shelfie_access_token', cachedAccessToken!);
+      
+      const expiresIn = tokenResponse.expires_in || 3599;
+      const expiry = new Date().getTime() + expiresIn * 1000;
+      
+      localStorage.setItem('shelfie_auth_state', JSON.stringify({
+        isAuthenticated: true,
+        expiry: expiry,
+        name: 'Google User' // Using generic name as we are using token client
+      }));
+
       resolve({ accessToken: cachedAccessToken! });
     };
 
@@ -65,9 +77,31 @@ export const googleSignIn = async (): Promise<{ accessToken: string } | null> =>
 };
 
 export const getAccessToken = async (): Promise<string | null> => {
+  const authStateStr = localStorage.getItem('shelfie_auth_state');
+  if (authStateStr) {
+    try {
+      const authState = JSON.parse(authStateStr);
+      if (authState.expiry && new Date().getTime() < authState.expiry) {
+        if (!cachedAccessToken) {
+          cachedAccessToken = sessionStorage.getItem('shelfie_access_token');
+        }
+        if (cachedAccessToken) {
+          return cachedAccessToken;
+        }
+      } else {
+         localStorage.removeItem('shelfie_auth_state');
+         sessionStorage.removeItem('shelfie_access_token');
+         cachedAccessToken = null;
+      }
+    } catch (e) {
+       // invalid json
+    }
+  }
   return cachedAccessToken;
 };
 
 export const logout = async () => {
   cachedAccessToken = null;
+  localStorage.removeItem('shelfie_auth_state');
+  sessionStorage.removeItem('shelfie_access_token');
 };
