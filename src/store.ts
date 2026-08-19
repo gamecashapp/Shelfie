@@ -194,7 +194,7 @@ export function useShelfieStore() {
     try {
       const token = await getAccessToken();
       if (!token) {
-         setState(s => ({ ...s, syncStatus: 'error' }));
+         setState(s => ({ ...s, syncStatus: 'local_mode' }));
          return;
       }
       const remote = await loadFromDrive();
@@ -207,7 +207,7 @@ export function useShelfieStore() {
       }
     } catch (e) {
       console.error('Sync error:', e);
-      setState(s => ({ ...s, syncStatus: 'error' }));
+      setState(s => ({ ...s, syncStatus: 'local_mode' }));
     }
   };
 

@@ -9,7 +9,6 @@ import { DEMO_DATA } from '../demoData';
 export default function Sidebar({ currentView, setView, onAddBook }: { currentView: ViewState, setView: (v: ViewState) => void, onAddBook: () => void }) {
   const { state, setTheme, replaceState, triggerSync, setDriveSynced } = useStore();
   const [isAuthenticated, setIsAuthenticated] = useState(hasActiveSession());
-  const [sessionExpired, setSessionExpired] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -20,13 +19,11 @@ export default function Sidebar({ currentView, setView, onAddBook }: { currentVi
       getAccessToken().then(token => {
         if (token) {
           setIsAuthenticated(true);
-          setSessionExpired(false);
           if (state.driveSynced && state.syncStatus !== 'synced') {
             triggerSync();
           }
         } else {
           setIsAuthenticated(false);
-          setSessionExpired(true);
         }
       });
     }
@@ -142,8 +139,8 @@ export default function Sidebar({ currentView, setView, onAddBook }: { currentVi
   };
 
   const getSyncStatusUI = () => {
-    if (sessionExpired) return { icon: <AlertCircle size={18} />, text: 'Session Expired', color: 'text-red-500' };
-    if (!isAuthenticated) return { icon: <CloudOff size={18} className="text-gray-400" />, text: 'Connect Drive', color: 'text-gray-500' };
+    if (state.syncStatus === 'local_mode') return { icon: <CheckCircle size={18} />, text: 'Cloud Active (Local)', color: 'text-green-600 dark:text-green-500' };
+    if (!isAuthenticated && !hasActiveSession()) return { icon: <CloudOff size={18} className="text-gray-400" />, text: 'Connect Drive', color: 'text-gray-500' };
     if (state.syncStatus === 'offline') return { icon: <WifiOff size={18} />, text: 'Offline Mode', color: 'text-gray-400' };
     if (state.syncStatus === 'syncing') return { icon: <RefreshCw size={18} className="animate-spin" />, text: 'Syncing...', color: 'text-blue-500' };
     if (state.syncStatus === 'synced') return { icon: <CheckCircle size={18} />, text: 'Synced', color: 'text-green-600 dark:text-green-500' };
@@ -296,12 +293,6 @@ export default function Sidebar({ currentView, setView, onAddBook }: { currentVi
             </div>
           )}
 
-          {sessionExpired && (
-            <div className="px-3 py-2 text-xs text-red-600 bg-red-50 dark:bg-red-950/30 rounded-lg">
-              Session expired. Please click to reconnect Google Drive safely.
-            </div>
-          )}
-          
           <button 
             onClick={toggleTheme}
             className="px-3 py-2.5 rounded-xl hover:bg-[var(--color-brand-muted)] transition-colors text-[var(--color-brand-text)] flex items-center gap-3 text-sm font-medium w-full text-left"

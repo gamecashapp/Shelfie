@@ -80,6 +80,6 @@ export interface AppState {
   challenge: ChallengeConfig;
   habitLog?: string[]; // Legacy support
   legacyHabitLogs?: Record<string, number>; // Legacy support
-  syncStatus: 'synced' | 'syncing' | 'offline' | 'error';
+  syncStatus: 'synced' | 'syncing' | 'offline' | 'error' | 'local_mode';
   lastSync?: string;
 }

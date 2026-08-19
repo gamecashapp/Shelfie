@@ -119,7 +119,7 @@ export const silentTokenRenew = async (): Promise<string | null> => {
       tokenClient.callback = originalCallback;
       if (tokenResponse.error) {
         console.error('Silent renew failed:', tokenResponse.error);
-        localStorage.removeItem('shelfie_active_session');
+        // Soft fail: do not remove shelfie_active_session so user can manually trigger
         cachedAccessToken = null;
         resolve(null);
         return;
@@ -129,12 +129,23 @@ export const silentTokenRenew = async (): Promise<string | null> => {
     };
 
     try {
+      // For a true silent refresh, we MUST catch the error instead of letting it throw up a block.
+      // Additionally, if the popup blocker intervenes during a silent request, we swallow it.
       tokenClient.requestAccessToken({ 
-        prompt: '', 
+        prompt: 'none', // Use 'none' for true silent background check
         login_hint: sessionData.userEmail || ''
       });
+      
+      // Safety timeout for when requestAccessToken just vanishes in silence
+      setTimeout(() => {
+        if (!cachedAccessToken) {
+           tokenClient.callback = originalCallback;
+           resolve(null);
+        }
+      }, 5000);
+      
     } catch (e) {
-      localStorage.removeItem('shelfie_active_session');
+      // Soft fail
       resolve(null);
     }
   });
