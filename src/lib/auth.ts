@@ -1,12 +1,16 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, User } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { GOOGLE_CLIENT_ID } from '../config';
 
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 
 const provider = new GoogleAuthProvider();
 provider.addScope('https://www.googleapis.com/auth/drive.appdata');
+provider.setCustomParameters({
+  client_id: GOOGLE_CLIENT_ID
+});
 
 let isSigningIn = false;
 let cachedAccessToken: string | null = null;
