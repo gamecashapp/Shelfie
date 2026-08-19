@@ -52,6 +52,10 @@ function getInitialState(): AppState {
             merged.habitLogs[k] = { amount: v, updatedAt: new Date().toISOString() };
          }
       });
+      
+      // Reset ephemeral sync state on boot
+      merged.syncStatus = merged.driveSynced ? 'local_mode' : 'offline';
+      
       return merged;
     }
   } catch (e) {
@@ -124,7 +128,7 @@ export function useShelfieStore() {
              setState(s => ({ ...s, syncStatus: 'synced', lastSync: new Date().toISOString() }));
           }).catch(e => {
              console.error('Drive save failed', e);
-             setState(s => ({ ...s, syncStatus: 'error' }));
+             setState(s => ({ ...s, syncStatus: 'local_mode' }));
           });
        }, 2000);
        return () => clearTimeout(t);
