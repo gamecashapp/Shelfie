@@ -121,14 +121,12 @@ export function useShelfieStore() {
        // Debounce saving
        const t = setTimeout(() => {
           saveToDrive(state).then(() => {
-             skipNextSave.current = true;
              setState(s => ({ ...s, syncStatus: 'synced', lastSync: new Date().toISOString() }));
           }).catch(e => {
              console.error('Drive save failed', e);
-             skipNextSave.current = true;
              setState(s => ({ ...s, syncStatus: 'error' }));
           });
-       }, 3000);
+       }, 2000);
        return () => clearTimeout(t);
     }
     skipNextSave.current = false;
